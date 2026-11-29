@@ -1,0 +1,23 @@
+services:
+  sensor-cleaner:
+    image: apache/spark:3.5.3-python3
+    ports:
+      - "127.0.0.1:4040:4040"
+    volumes:
+      - ./spark:/opt/jobs:ro
+      - ./data:/opt/data
+      - ./spark-cache:/tmp/iot-ivy
+    networks: [broker]
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - local[2]
+      - --conf
+      - spark.jars.ivy=/tmp/iot-ivy
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3
+      - /opt/jobs/spark_clean_input.py
+networks:
+  broker:
+    external: true
+    name: dockerkafka_default
