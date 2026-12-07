@@ -1,0 +1,29 @@
+table 'dw DimRule'
+	lineageTag: 3ff8dcae-85ca-4923-aa71-10eca79e3bc7
+
+	column rule_code
+		dataType: string
+		lineageTag: 6bbd9727-a76e-45c7-8e10-97bb8cf9d1ce
+		summarizeBy: none
+		sourceColumn: rule_code
+
+	column metric_name
+		dataType: string
+		lineageTag: abb62a1a-24b8-4a38-8341-112ed892f7e4
+		summarizeBy: none
+		sourceColumn: metric_name
+
+	column comparison_operator
+		dataType: string
+		lineageTag: ae98ec22-057c-42f2-a56a-48596ba4f71f
+		summarizeBy: none
+		sourceColumn: comparison_operator
+
+	partition 'dw DimRule' = m
+		mode: import
+		source =
+				#table(
+				    type table [rule_code = text, metric_name = text, comparison_operator = text],
+				    {}
+				)
+

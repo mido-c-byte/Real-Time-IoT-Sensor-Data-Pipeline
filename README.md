@@ -1,35 +1,49 @@
 # Real-Time IoT Sensor Data Pipeline
 
-A manufacturing operator needs to spot abnormal machine readings as they arrive. This project will simulate a fleet of machines, process their readings in near real time, and show which devices need attention. Historical readings will support later analysis.
+This repository contains the offline CSV work and a runnable local Kafka–Spark–SQL Server–Power BI pipeline.
 
-**Project status** — Planning. The repository currently contains a manufacturing sensor CSV and an anomaly-detection notebook. The streaming components below are planned deliverables. Use the [implementation outline](PROJECT_OUTLINE.md) to track decisions, milestones, and demo criteria.
+## Current end-to-end pipeline
 
-## Streaming architecture
+The runnable package is in the [pipeline folder](pipeline/README.md):
 
-```mermaid
-flowchart LR
-    S[Python machine simulator] --> B[Kafka or Azure Event Hubs]
-    B --> P[Spark Structured Streaming or Azure Stream Analytics]
-    P -->|Invalid records and reasons| Q[Quarantine]
-    P -->|Validated readings and threshold violations| H[Cloud historical storage]
-    P -->|Per-device window metrics| M[Live metrics]
-    M --> D[Operational dashboard]
-    M --> H
-```
+CSV producer → Kafka → Spark Structured Streaming cleaning → SQL staging table → transactional SQL Server sink → Power BI DirectQuery.
 
-The simulator will emit a device ID, an event timestamp, temperature, pressure, vibration, and machine status for each reading. The broker will let the simulator publish independently of the stream processor. The processor will validate each reading before applying threshold rules and calculating metrics over event-time windows.
+The accepted-event warehouse is under SQL Server schema star. Spark first appends accepted events to streaming.SensorReadingStage, then calls streaming.ApplySensorReadingBatch to insert dimensions and facts in one transaction. The procedure clears the staged batch after commit.
 
-A malformed reading should go to quarantine with a reason. A valid reading above an operating threshold should stay in the historical record with its device, timestamp, observed value, and violated rule. This distinction lets operators investigate machine conditions and lets developers investigate problems with the data feed.
+### Quick start on Windows
 
-## Operational view and demonstration
+Requirements: Docker Desktop, SQL Server Database Engine with TCP 1433 enabled, SSMS, and Power BI Desktop.
 
-The dashboard will show the latest machine status and reading time per device, recent sensor trends, and threshold-violation counts. The Azure implementation calls for a real-time Power BI visualization. The broker, processor, cloud store, and dashboard serving method still need to be selected.
+1. In SSMS, run pipeline/SQL/00_create_database.sql in master if ManufacturingIoT does not exist.
+2. Select ManufacturingIoT and run pipeline/SQL/01_create_star_warehouse.sql, then pipeline/SQL/create_spark_sql_sink.sql.
+3. Copy pipeline/Docker/.env.example to pipeline/Docker/.env. Set SQLSERVER_USER to spark_sink and choose a strong SQLSERVER_PASSWORD. Never commit or share .env.
+4. Replace the password placeholder in pipeline/SQL/02_create_sink_login.sql with that same password and run the script in SSMS.
+5. Run the preflight from PowerShell:
 
-For the demo, run the simulator with normal readings, inject a temperature reading above the configured limit for one device, and send a separate record with a missing device ID. Verify that the operator can see the temperature violation, that the malformed record reaches quarantine, and that historical storage retains the valid readings after the live window closes.
+~~~powershell
+cd pipeline
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup-Project.ps1
+~~~
 
-## Existing project material
+6. Double-click pipeline/Project_Docker_Menu.bat and choose option 1.
+7. Follow pipeline/README.md to check Spark logs and SQL rows. Open the Power BI project at pipeline/PowerBI/IoTMonitoring/IoTMonitoring.pbip.
 
-- [Manufacturing dataset](smart_manufacturing_data_dirty.csv) contains timestamped machine readings, machine status, and anomaly labels. Its machine identifier column is named `machine_id`.
-- [Anomaly-detection notebook](anomaly-detection-using-ann.ipynb) is available for offline exploration. The streaming demo will use explicit threshold rules.
+Spark runs inside Docker and reaches SQL Server on the same Windows computer at host.docker.internal:1433. Power BI Desktop connects from Windows at localhost,1433. Both addresses must target the same SQL Server instance.
 
-An optional extension will compare live windows with historical performance for the same machine using a warehouse.
+The sample producer sends about one row per second. Replaying the 101,000-row file can take about 28 hours. For a short demonstration, adjust PRODUCER_DELAY_SECONDS in pipeline/Docker/docker-compose.yml.
+
+## Offline data work
+
+The pandas cleaner processed 101,000 source rows: 86,362 accepted and 14,638 rejected with row-level reasons. Run it from the repository root:
+
+~~~powershell
+python cleaning.py smart_manufacturing_data_dirty.csv --output-dir cleaned
+~~~
+
+The offline anomaly-detection notebook is a separate reference. The streaming package uses its own Spark cleaner; see pipeline/Docker/spark-apps/stream_clean.py.
+
+## SQL prototype files
+
+The lowercase sql/ folder contains the earlier RawEvent/dashboard-queue schema and test scripts. It is a separate prototype and is not used by the current Kafka/Spark pipeline. Use the scripts under pipeline/SQL for the runnable star-warehouse pipeline.
+
+For setup, troubleshooting, and handoff details, see [the full handover guide](pipeline/TROUBLESHOOTING_HANDOVER.md) and [the project outline](PROJECT_OUTLINE.md).

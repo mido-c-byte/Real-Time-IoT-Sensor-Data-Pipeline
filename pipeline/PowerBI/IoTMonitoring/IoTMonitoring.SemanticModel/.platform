@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "IoTMonitoring"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a357a0ab-24b0-4ba2-9ae3-d3618ac37e50"
+  }
+}

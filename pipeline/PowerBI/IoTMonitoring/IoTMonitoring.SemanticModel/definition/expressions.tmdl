@@ -1,0 +1,6 @@
+expression ServerName = "localhost,1433" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: fabf9a4b-2ac7-4574-bb9b-8e2d2a837a05
+
+expression DatabaseName = "ManufacturingIoT" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 60c25be9-2654-4d71-b471-1de8cf9a9819
+

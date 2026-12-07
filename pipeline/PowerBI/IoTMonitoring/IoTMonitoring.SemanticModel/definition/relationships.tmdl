@@ -1,0 +1,24 @@
+relationship sensor_machine
+	fromColumn: 'dw FactSensorReading'.machine_id
+	toColumn: 'dw DimMachine'.machine_id
+
+relationship sensor_date
+	fromColumn: 'dw FactSensorReading'.date_key
+	toColumn: 'dw DimDate'.date_key
+
+relationship sensor_status
+	fromColumn: 'dw FactSensorReading'.machine_status
+	toColumn: 'Status Map'.Code
+
+relationship violation_machine
+	fromColumn: 'dw FactThresholdViolation'.machine_id
+	toColumn: 'dw DimMachine'.machine_id
+
+relationship violation_date
+	fromColumn: 'dw FactThresholdViolation'.date_key
+	toColumn: 'dw DimDate'.date_key
+
+relationship violation_rule
+	fromColumn: 'dw FactThresholdViolation'.rule_code
+	toColumn: 'dw DimRule'.rule_code
+

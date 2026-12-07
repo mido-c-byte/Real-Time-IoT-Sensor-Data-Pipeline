@@ -1,0 +1,33 @@
+# Secrets: publish only the neutral sample file.
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+!**/Docker/.env.example
+
+# IDE and local Python state
+.idea/
+**/.idea/
+**/.pbi/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+**/.venv/
+
+# Generated Spark/Kafka output and downloaded dependencies
+Checkpoints/
+Data/parquet/
+Docker/ivy-cache/
+Docker/spark-jars/
+Docker/sql-sink-setup.log
+*.log
+*.crc
+_SUCCESS
+._SUCCESS
+*.snappy.parquet
+*.bak
+**/Enable-LocalSqlSink.ps1
+**/.env.sql-sink.example

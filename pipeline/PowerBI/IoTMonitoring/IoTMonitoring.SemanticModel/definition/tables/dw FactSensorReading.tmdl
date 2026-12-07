@@ -1,0 +1,110 @@
+table 'dw FactSensorReading'
+	lineageTag: 0d1e90bc-6955-4eac-b5c3-5e768cd8b99c
+
+	column event_id
+		dataType: string
+		lineageTag: d18bab52-c275-4f4e-a720-86abdade679c
+		summarizeBy: none
+		sourceColumn: event_id
+
+	column machine_id
+		dataType: int64
+		lineageTag: 4eede8d0-26f7-49f3-9299-a0da898c518b
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column date_key
+		dataType: dateTime
+		lineageTag: 02fd7e55-45a2-4916-b175-73fe2d1a81e9
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column event_time
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm
+		lineageTag: 4398c60c-83dd-4012-a0be-732763f1f8ed
+		summarizeBy: none
+		sourceColumn: event_time
+
+	column machine_status
+		dataType: int64
+		lineageTag: f8e16619-75c2-496d-b576-687c652b367e
+		summarizeBy: none
+		sourceColumn: machine_status
+
+	column temperature
+		dataType: double
+		lineageTag: 368a4931-267d-4a60-ba4c-50dc83b3a232
+		summarizeBy: none
+		sourceColumn: temperature
+
+	column vibration
+		dataType: double
+		lineageTag: 023c1571-b42a-443f-bd65-a9c4b64ca410
+		summarizeBy: none
+		sourceColumn: vibration
+
+	column pressure
+		dataType: double
+		lineageTag: 29651136-5b81-41ac-b410-df269796a069
+		summarizeBy: none
+		sourceColumn: pressure
+
+	column humidity
+		dataType: double
+		lineageTag: f682f084-37a4-44ee-a97a-b47d6aa5bbde
+		summarizeBy: none
+		sourceColumn: humidity
+
+	column energy_consumption
+		dataType: double
+		lineageTag: ed33a609-b04b-4b93-8f64-da2bb57408eb
+		summarizeBy: none
+		sourceColumn: energy_consumption
+
+	column downtime_risk
+		dataType: double
+		lineageTag: 2e217b42-bd9b-49e2-ac71-d896ab2a2766
+		summarizeBy: none
+		sourceColumn: downtime_risk
+
+	column predicted_remaining_life
+		dataType: double
+		lineageTag: dd1b6e3d-0560-4674-8214-957869323bb7
+		summarizeBy: none
+		sourceColumn: predicted_remaining_life
+
+	column failure_type
+		dataType: string
+		lineageTag: 8322e02f-7214-42a4-9308-e9fb01e38f71
+		summarizeBy: none
+		sourceColumn: failure_type
+
+	column anomaly_flag
+		dataType: boolean
+		lineageTag: 5ab96c89-b083-4132-bba5-06bbefb22ecd
+		summarizeBy: none
+		sourceColumn: anomaly_flag
+
+	column maintenance_required
+		dataType: boolean
+		lineageTag: b5da3d30-f0dc-4efb-b311-d66eb6f3fe6d
+		summarizeBy: none
+		sourceColumn: maintenance_required
+
+	column is_anomaly
+		dataType: boolean
+		lineageTag: 74fc2f1c-91ed-49e2-8133-47573b54b692
+		summarizeBy: none
+		sourceColumn: is_anomaly
+
+	partition 'dw FactSensorReading' = m
+		mode: directQuery
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName),
+				    Data = Source{[Schema = "star", Item = "vw_FactSensorReading"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"event_id", "machine_id", "date_key", "event_time", "machine_status", "temperature", "vibration", "pressure", "humidity", "energy_consumption", "downtime_risk", "predicted_remaining_life", "failure_type", "anomaly_flag", "maintenance_required", "is_anomaly"})
+				in
+				    Selected
+

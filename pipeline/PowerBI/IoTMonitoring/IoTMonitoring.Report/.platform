@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "IoTMonitoring"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "409e562b-33dd-4274-919a-d1d8780e963c"
+  }
+}

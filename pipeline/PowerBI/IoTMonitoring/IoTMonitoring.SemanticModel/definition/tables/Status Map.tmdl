@@ -1,0 +1,35 @@
+table 'Status Map'
+	lineageTag: 31e7086b-9395-43de-a8cc-ec7be0b85e60
+
+	column Code
+		dataType: int64
+		lineageTag: 9df37d2c-e7ca-4d97-abb3-a79486fc1731
+		summarizeBy: none
+		sourceColumn: Code
+
+	column Status
+		dataType: string
+		lineageTag: 1149e35e-31a8-49a6-93ac-416308d9831d
+		summarizeBy: none
+		sourceColumn: Status
+
+	column Color
+		dataType: string
+		lineageTag: cf180e25-182b-4fd0-975f-57de4cc0012e
+		summarizeBy: none
+		sourceColumn: Color
+
+	partition 'Status Map' = m
+		mode: import
+		source =
+				let
+				    // EDIT HERE: replace the labels and colours once you know what each machine_status code means.
+				    Source = #table(type table [Code = Int64.Type, Status = text, Color = text],
+				        {
+				            {0, "Status 0", "#475569"},
+				            {1, "Status 1", "#0E7490"},
+				            {2, "Status 2", "#6D28D9"}
+				        })
+				in
+				    Source
+

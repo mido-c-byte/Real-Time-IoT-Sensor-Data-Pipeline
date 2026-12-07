@@ -1,0 +1,140 @@
+name: depi-manufacturing
+services:
+  kafka:
+    image: apache/kafka:4.1.1
+    hostname: kafka
+    ports:
+      - "127.0.0.1:9092:9092"
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://127.0.0.1:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 3
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    networks: [data-platform]
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "true"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on: [kafka]
+    networks: [data-platform]
+
+  spark-master:
+    image: apache/spark:4.0.1
+    hostname: spark-master
+    command: >
+      /opt/spark/bin/spark-class
+      org.apache.spark.deploy.master.Master
+      --host spark-master
+      --port 7077
+      --webui-port 8080
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+    volumes:
+      - ./spark-apps:/opt/spark-apps
+      - spark_checkpoints:/opt/spark-checkpoints
+      - ../Data/parquet:/opt/spark-parquet
+      - ./ivy-cache:/tmp/.ivy2
+      - ./spark-jars:/opt/spark-jars
+    env_file:
+      - .env
+    networks: [data-platform]
+
+  spark-worker:
+    image: apache/spark:4.0.1
+    depends_on: [spark-master]
+    command: >
+      /opt/spark/bin/spark-class
+      org.apache.spark.deploy.worker.Worker
+      spark://spark-master:7077
+      --webui-port 8081
+    ports:
+      - "8082:8081"
+    volumes:
+      - ./spark-apps:/opt/spark-apps
+      - spark_checkpoints:/opt/spark-checkpoints
+      - ../Data/parquet:/opt/spark-parquet
+    networks: [data-platform]
+
+  spark-job:
+    image: apache/spark:4.0.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+      spark-master:
+        condition: service_started
+      spark-worker:
+        condition: service_started
+    command: >
+      /opt/spark/bin/spark-submit
+      --master spark://spark-master:7077
+      --driver-memory 768m
+      --conf spark.driver.host=spark-job
+      --conf spark.driver.bindAddress=0.0.0.0
+      --conf spark.jars.ivy=/tmp/.ivy2
+      --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1,com.microsoft.sqlserver:mssql-jdbc:13.6.2.jre11
+      /opt/spark-apps/stream_clean.py
+    volumes:
+      - ./spark-apps:/opt/spark-apps
+      - spark_checkpoints:/opt/spark-checkpoints
+      - ../Data/parquet:/opt/spark-parquet
+      - ./ivy-cache:/tmp/.ivy2
+      - ./spark-jars:/opt/spark-jars
+    env_file:
+      - .env
+    networks: [data-platform]
+
+  producer:
+    build:
+      context: ../Producer
+      dockerfile: Dockerfile
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_TOPIC: machine_readings
+      PRODUCER_DELAY_SECONDS: ${PRODUCER_DELAY_SECONDS:-1.0}
+    volumes:
+      - ../Producer:/app/Producer:ro
+      - ../Data:/app/Data:ro
+    command: ["python", "/app/Producer/producer.py"]
+    networks: [data-platform]
+
+networks:
+  data-platform:
+    driver: bridge
+
+volumes:
+  kafka_data:
+  spark_checkpoints:
+
+

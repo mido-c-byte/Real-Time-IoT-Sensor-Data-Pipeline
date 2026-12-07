@@ -1,0 +1,43 @@
+table 'dw DimDate'
+	lineageTag: ec2d261b-f021-419a-8885-3908b2cf2652
+
+	column date_key
+		dataType: dateTime
+		lineageTag: b2294a90-7018-45a5-a97f-64697c4cdca1
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column calendar_year
+		dataType: int64
+		lineageTag: cfff2f23-9a8e-4a25-8a21-865b8bee8399
+		summarizeBy: none
+		sourceColumn: calendar_year
+
+	column calendar_quarter
+		dataType: int64
+		lineageTag: a958a84d-1f29-4938-a12d-ecf27f21793c
+		summarizeBy: none
+		sourceColumn: calendar_quarter
+
+	column calendar_month
+		dataType: int64
+		lineageTag: ba02647b-021c-46ee-81e6-33a2309e5431
+		summarizeBy: none
+		sourceColumn: calendar_month
+
+	column day_of_month
+		dataType: int64
+		lineageTag: 10eba895-f65d-4446-a175-68bc4cd4fc5b
+		summarizeBy: none
+		sourceColumn: day_of_month
+
+	partition 'dw DimDate' = m
+		mode: directQuery
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName),
+				    Data = Source{[Schema = "star", Item = "DimDate"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"date_key", "calendar_year", "calendar_quarter", "calendar_month", "day_of_month"})
+				in
+				    Selected
+

@@ -1,0 +1,50 @@
+table 'dw FactThresholdViolation'
+	lineageTag: f6be5115-ef05-47ab-aaad-ece2c0758ff8
+
+	column event_id
+		dataType: string
+		lineageTag: 30fff6e5-e866-4d11-b0d8-cc45a69507f3
+		summarizeBy: none
+		sourceColumn: event_id
+
+	column machine_id
+		dataType: int64
+		lineageTag: 2bb54647-ff54-421a-891f-48a19e7f0aa7
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column date_key
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 486625fc-fca1-401d-a3f5-98844914b483
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column rule_code
+		dataType: string
+		lineageTag: 3442e181-57ef-4399-9e42-bd004c237858
+		summarizeBy: none
+		sourceColumn: rule_code
+
+	column observed_value
+		dataType: double
+		lineageTag: b1aab869-fb0d-452e-865c-c5ea4cc656e3
+		summarizeBy: none
+		sourceColumn: observed_value
+
+	column limit_value
+		dataType: double
+		lineageTag: 31b6556f-6376-4973-8d07-2b0eec2c620d
+		summarizeBy: none
+		sourceColumn: limit_value
+
+	partition 'dw FactThresholdViolation' = m
+		mode: import
+		source =
+				#table(
+				    type table [event_id = text, machine_id = Int64.Type, date_key = date, rule_code = text, observed_value = number, limit_value = number],
+				    {}
+				)
+

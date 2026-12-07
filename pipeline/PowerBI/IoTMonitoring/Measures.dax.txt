@@ -1,0 +1,245 @@
+// Measures target the local ManufacturingIoT star tables through the PBIP model aliases.
+
+Total Machines =
+DISTINCTCOUNT('dw DimMachine'[machine_id])
+
+Machines Reporting =
+DISTINCTCOUNT('dw FactSensorReading'[machine_id])
+
+Machines Not Reporting =
+[Total Machines] - [Machines Reporting]
+
+Reading Count =
+COUNTROWS('dw FactSensorReading')
+
+Last Event Time =
+MAX('dw FactSensorReading'[event_time])
+
+Avg Temperature =
+AVERAGE('dw FactSensorReading'[temperature])
+
+Avg Vibration =
+AVERAGE('dw FactSensorReading'[vibration])
+
+Avg Pressure =
+AVERAGE('dw FactSensorReading'[pressure])
+
+Avg Humidity =
+AVERAGE('dw FactSensorReading'[humidity])
+
+Avg Downtime Risk =
+AVERAGE('dw FactSensorReading'[downtime_risk])
+
+Avg Remaining Life =
+AVERAGE('dw FactSensorReading'[predicted_remaining_life])
+
+Total Energy =
+SUM('dw FactSensorReading'[energy_consumption])
+
+Anomaly Count =
+CALCULATE ( COUNTROWS ( 'dw FactSensorReading' ), 'dw FactSensorReading'[is_anomaly] = TRUE () )
+
+Anomaly Rate =
+DIVIDE ( [Anomaly Count], [Reading Count] )
+
+Source Anomaly Flag Count =
+CALCULATE ( COUNTROWS ( 'dw FactSensorReading' ), 'dw FactSensorReading'[anomaly_flag] = TRUE () )
+
+Maintenance Flagged Readings =
+CALCULATE ( COUNTROWS ( 'dw FactSensorReading' ), 'dw FactSensorReading'[maintenance_required] = TRUE () )
+
+Violation Count =
+IF ( ISEMPTY ( 'dw FactThresholdViolation' ), BLANK (), COUNTROWS ( 'dw FactThresholdViolation' ) )
+
+Machines With Violations =
+IF ( ISEMPTY ( 'dw FactThresholdViolation' ), BLANK (), DISTINCTCOUNT ( 'dw FactThresholdViolation'[machine_id] ) )
+
+Latest Status Code =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[machine_status] )
+
+Latest Temperature =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[temperature] )
+
+Latest Vibration =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[vibration] )
+
+Latest Pressure =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[pressure] )
+
+Latest Humidity =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[humidity] )
+
+Latest Downtime Risk =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[downtime_risk] )
+
+Latest Remaining Life =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX ( LatestReading, 'dw FactSensorReading'[predicted_remaining_life] )
+
+Latest Maintenance Flag =
+VAR LatestReading =
+    TOPN (
+        1,
+        'dw FactSensorReading',
+        'dw FactSensorReading'[event_time], DESC,
+        'dw FactSensorReading'[event_id], DESC
+    )
+RETURN
+    MAXX (
+        LatestReading,
+        IF (
+            ISBLANK ( 'dw FactSensorReading'[maintenance_required] ),
+            BLANK (),
+            IF ( 'dw FactSensorReading'[maintenance_required], 1, 0 )
+        )
+    )
+
+Latest Status Label =
+LOOKUPVALUE('Status Map'[Status], 'Status Map'[Code], [Latest Status Code])
+
+Status Color =
+COALESCE(LOOKUPVALUE('Status Map'[Color], 'Status Map'[Code], [Latest Status Code]), "#475569")
+
+Risk Color =
+VAR v = [Latest Downtime Risk]
+VAR p90 = CALCULATE (
+        PERCENTILE.INC ( 'dw FactSensorReading'[downtime_risk], 0.9 ),
+        REMOVEFILTERS ( 'dw FactSensorReading' ),
+        REMOVEFILTERS ( 'dw DimMachine' ),
+        REMOVEFILTERS ( 'dw DimDate' ),
+        REMOVEFILTERS ( 'Status Map' )
+    )
+VAR p75 = CALCULATE (
+        PERCENTILE.INC ( 'dw FactSensorReading'[downtime_risk], 0.75 ),
+        REMOVEFILTERS ( 'dw FactSensorReading' ),
+        REMOVEFILTERS ( 'dw DimMachine' ),
+        REMOVEFILTERS ( 'dw DimDate' ),
+        REMOVEFILTERS ( 'Status Map' )
+    )
+RETURN
+    IF ( ISBLANK ( v ), BLANK (), IF ( v >= p90, "#B91C1C", IF ( v >= p75, "#B45309", "#15803D" ) ) )
+
+Temperature Color =
+VAR v = [Latest Temperature]
+VAR p90 = CALCULATE (
+        PERCENTILE.INC ( 'dw FactSensorReading'[temperature], 0.9 ),
+        REMOVEFILTERS ( 'dw FactSensorReading' ),
+        REMOVEFILTERS ( 'dw DimMachine' ),
+        REMOVEFILTERS ( 'dw DimDate' ),
+        REMOVEFILTERS ( 'Status Map' )
+    )
+VAR p75 = CALCULATE (
+        PERCENTILE.INC ( 'dw FactSensorReading'[temperature], 0.75 ),
+        REMOVEFILTERS ( 'dw FactSensorReading' ),
+        REMOVEFILTERS ( 'dw DimMachine' ),
+        REMOVEFILTERS ( 'dw DimDate' ),
+        REMOVEFILTERS ( 'Status Map' )
+    )
+RETURN
+    IF ( ISBLANK ( v ), BLANK (), IF ( v >= p90, "#B91C1C", IF ( v >= p75, "#B45309", "#15803D" ) ) )
+
+Vibration Color =
+VAR v = [Latest Vibration]
+VAR p90 = CALCULATE (
+        PERCENTILE.INC ( 'dw FactSensorReading'[vibration], 0.9 ),
+        REMOVEFILTERS ( 'dw FactSensorReading' ),
+        REMOVEFILTERS ( 'dw DimMachine' ),
+        REMOVEFILTERS ( 'dw DimDate' ),
+        REMOVEFILTERS ( 'Status Map' )
+    )
+VAR p75 = CALCULATE (
+        PERCENTILE.INC ( 'dw FactSensorReading'[vibration], 0.75 ),
+        REMOVEFILTERS ( 'dw FactSensorReading' ),
+        REMOVEFILTERS ( 'dw DimMachine' ),
+        REMOVEFILTERS ( 'dw DimDate' ),
+        REMOVEFILTERS ( 'Status Map' )
+    )
+RETURN
+    IF ( ISBLANK ( v ), BLANK (), IF ( v >= p90, "#B91C1C", IF ( v >= p75, "#B45309", "#15803D" ) ) )
+
+Machines Needing Maintenance =
+SUMX(VALUES('dw DimMachine'[machine_id]), IF([Latest Maintenance Flag] = 1, 1, 0))
+
+Machines In Status =
+VAR code = SELECTEDVALUE('Status Map'[Code])
+RETURN
+    CALCULATE(
+        SUMX(VALUES('dw DimMachine'[machine_id]), IF([Latest Status Code] = code, 1, 0)),
+        REMOVEFILTERS('Status Map'))
+
+Avg Downtime Risk Top 10 =
+VAR r = [Avg Downtime Risk]
+VAR rnk = RANKX(ALLSELECTED('dw DimMachine'[machine_id]), [Avg Downtime Risk], , DESC, Dense)
+RETURN
+    IF(rnk <= 10, r)
+
+Selected Machine =
+IF(HASONEVALUE('dw DimMachine'[machine_id]), SELECTEDVALUE('dw DimMachine'[machine_id]), "Select one machine in the table")
+
+Selected Temperature =
+IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Temperature])
+
+Selected Vibration =
+IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Vibration])
+
+Selected Pressure =
+IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Pressure])
+
+Selected Humidity =
+IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Humidity])
+

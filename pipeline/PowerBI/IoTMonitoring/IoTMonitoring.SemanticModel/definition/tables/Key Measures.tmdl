@@ -1,0 +1,342 @@
+table 'Key Measures'
+	lineageTag: ae9b7100-bbf9-4c08-a999-6483ad5e91fe
+
+	measure 'Total Machines' = DISTINCTCOUNT('dw DimMachine'[machine_id])
+		formatString: 0
+		displayFolder: Fleet
+		lineageTag: 1e201074-f53c-4290-becb-9573a400b871
+
+	measure 'Machines Reporting' = DISTINCTCOUNT('dw FactSensorReading'[machine_id])
+		formatString: 0
+		displayFolder: Fleet
+		lineageTag: 01cc53ee-db50-47fe-9861-03e3109411c3
+
+	measure 'Machines Not Reporting' = [Total Machines] - [Machines Reporting]
+		formatString: 0
+		displayFolder: Fleet
+		lineageTag: 2c482023-1ada-474b-b92a-b57b35a08eb6
+
+	measure 'Reading Count' = COUNTROWS('dw FactSensorReading')
+		formatString: #,##0
+		displayFolder: Fleet
+		lineageTag: 5ad7f050-da1a-4773-84ca-4a1945d4808e
+
+	measure 'Last Event Time' = MAX('dw FactSensorReading'[event_time])
+		formatString: yyyy-MM-dd HH:mm
+		displayFolder: Fleet
+		lineageTag: 4c403b30-4db7-49e0-a3fd-3d561ea39951
+
+	measure 'Avg Temperature' = AVERAGE('dw FactSensorReading'[temperature])
+		formatString: 0.0
+		displayFolder: Averages
+		lineageTag: a13a7e04-a6e1-4f12-a8b0-3f68f1aebe52
+
+	measure 'Avg Vibration' = AVERAGE('dw FactSensorReading'[vibration])
+		formatString: 0.00
+		displayFolder: Averages
+		lineageTag: 2c1fe42c-6efd-416a-8a4b-367a969dae8f
+
+	measure 'Avg Pressure' = AVERAGE('dw FactSensorReading'[pressure])
+		formatString: 0.0
+		displayFolder: Averages
+		lineageTag: 586870e2-e3ff-405f-89e8-98639d5b15db
+
+	measure 'Avg Humidity' = AVERAGE('dw FactSensorReading'[humidity])
+		formatString: 0.0
+		displayFolder: Averages
+		lineageTag: b7f1eacd-7647-42b7-b970-48c7637bf58f
+
+	measure 'Avg Downtime Risk' = AVERAGE('dw FactSensorReading'[downtime_risk])
+		formatString: 0.00
+		displayFolder: Averages
+		lineageTag: 07360040-c221-4b39-a548-40e484abf17e
+
+	measure 'Avg Remaining Life' = AVERAGE('dw FactSensorReading'[predicted_remaining_life])
+		formatString: #,##0.0
+		displayFolder: Averages
+		lineageTag: d727e2c9-6ed0-42d0-a8de-df3a354fbc5d
+
+	measure 'Total Energy' = SUM('dw FactSensorReading'[energy_consumption])
+		formatString: #,##0
+		displayFolder: Averages
+		lineageTag: 43973440-5568-452b-baa6-545636191b05
+
+	measure 'Anomaly Count' = CALCULATE ( COUNTROWS ( 'dw FactSensorReading' ), 'dw FactSensorReading'[is_anomaly] = TRUE () )
+		formatString: #,##0
+		displayFolder: Quality
+		lineageTag: 8c6b93e5-460d-4bec-a03d-0c2f658d2168
+
+	measure 'Anomaly Rate' = DIVIDE ( [Anomaly Count], [Reading Count] )
+		formatString: 0.0%
+		displayFolder: Quality
+		lineageTag: 8b9a6cb7-2931-4285-896e-1604abc58a64
+
+	measure 'Source Anomaly Flag Count' = CALCULATE ( COUNTROWS ( 'dw FactSensorReading' ), 'dw FactSensorReading'[anomaly_flag] = TRUE () )
+		formatString: #,##0
+		displayFolder: Quality
+		lineageTag: 4cbb176b-ea6e-4429-b2b0-6318605748ba
+
+	measure 'Maintenance Flagged Readings' = CALCULATE ( COUNTROWS ( 'dw FactSensorReading' ), 'dw FactSensorReading'[maintenance_required] = TRUE () )
+		formatString: #,##0
+		displayFolder: Quality
+		lineageTag: 35099e64-57ec-4805-bc48-1334c7b3b31c
+
+	measure 'Violation Count' = IF ( ISEMPTY ( 'dw FactThresholdViolation' ), BLANK (), COUNTROWS ( 'dw FactThresholdViolation' ) )
+		formatString: #,##0
+		displayFolder: Violations
+		lineageTag: 772289a2-f346-439c-8798-40da289ed5f7
+
+	measure 'Machines With Violations' = IF ( ISEMPTY ( 'dw FactThresholdViolation' ), BLANK (), DISTINCTCOUNT ( 'dw FactThresholdViolation'[machine_id] ) )
+		formatString: 0
+		displayFolder: Violations
+		lineageTag: 6650b0e0-2fbf-4f16-979f-7673b07cc9af
+
+	measure 'Latest Status Code' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[machine_status] )
+		formatString: 0
+		displayFolder: Latest per machine
+		lineageTag: f161967e-907f-4337-920c-d1618cce992d
+
+	measure 'Latest Temperature' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[temperature] )
+		formatString: 0.0
+		displayFolder: Latest per machine
+		lineageTag: 4c20579a-2a1e-4d1e-b883-183e26c5389c
+
+	measure 'Latest Vibration' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[vibration] )
+		formatString: 0.00
+		displayFolder: Latest per machine
+		lineageTag: 7a8723b4-bef9-4a81-8414-e3fc0030ab46
+
+	measure 'Latest Pressure' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[pressure] )
+		formatString: 0.0
+		displayFolder: Latest per machine
+		lineageTag: 1a0464c1-4ae7-460b-b542-eb4e46b1cb3b
+
+	measure 'Latest Humidity' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[humidity] )
+		formatString: 0.0
+		displayFolder: Latest per machine
+		lineageTag: 4461bca2-0bde-47d9-8e7b-56cf1a8aacc3
+
+	measure 'Latest Downtime Risk' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[downtime_risk] )
+		formatString: 0.00
+		displayFolder: Latest per machine
+		lineageTag: b5e89f66-b2ff-4d61-a1f0-9ba302a944f7
+
+	measure 'Latest Remaining Life' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX ( LatestReading, 'dw FactSensorReading'[predicted_remaining_life] )
+		formatString: #,##0.0
+		displayFolder: Latest per machine
+		lineageTag: cb9a9ba4-893f-452b-9248-88d348a6f605
+
+	measure 'Latest Maintenance Flag' =
+			VAR LatestReading =
+			    TOPN (
+			        1,
+			        'dw FactSensorReading',
+			        'dw FactSensorReading'[event_time], DESC,
+			        'dw FactSensorReading'[event_id], DESC
+			    )
+			RETURN
+			    MAXX (
+			        LatestReading,
+			        IF (
+			            ISBLANK ( 'dw FactSensorReading'[maintenance_required] ),
+			            BLANK (),
+			            IF ( 'dw FactSensorReading'[maintenance_required], 1, 0 )
+			        )
+			    )
+		formatString: 0
+		displayFolder: Latest per machine
+		lineageTag: 71629926-42c4-4717-8c98-b2d0c7ab936f
+
+	measure 'Latest Status Label' = LOOKUPVALUE('Status Map'[Status], 'Status Map'[Code], [Latest Status Code])
+		displayFolder: Latest per machine
+		lineageTag: 01b7cbad-67e5-420c-a761-4a8f12e6d268
+
+	measure 'Status Color' = COALESCE(LOOKUPVALUE('Status Map'[Color], 'Status Map'[Code], [Latest Status Code]), "#475569")
+		displayFolder: Colors
+		lineageTag: e5e34018-ed31-4762-aa77-a1dc5d7daf40
+
+	measure 'Risk Color' =
+			VAR v = [Latest Downtime Risk]
+			VAR p90 = CALCULATE (
+			        PERCENTILE.INC ( 'dw FactSensorReading'[downtime_risk], 0.9 ),
+			        REMOVEFILTERS ( 'dw FactSensorReading' ),
+			        REMOVEFILTERS ( 'dw DimMachine' ),
+			        REMOVEFILTERS ( 'dw DimDate' ),
+			        REMOVEFILTERS ( 'Status Map' )
+			    )
+			VAR p75 = CALCULATE (
+			        PERCENTILE.INC ( 'dw FactSensorReading'[downtime_risk], 0.75 ),
+			        REMOVEFILTERS ( 'dw FactSensorReading' ),
+			        REMOVEFILTERS ( 'dw DimMachine' ),
+			        REMOVEFILTERS ( 'dw DimDate' ),
+			        REMOVEFILTERS ( 'Status Map' )
+			    )
+			RETURN
+			    IF ( ISBLANK ( v ), BLANK (), IF ( v >= p90, "#B91C1C", IF ( v >= p75, "#B45309", "#15803D" ) ) )
+		displayFolder: Colors
+		lineageTag: 96328e1a-1d77-4910-8764-5ea44ec1d4a1
+
+	measure 'Temperature Color' =
+			VAR v = [Latest Temperature]
+			VAR p90 = CALCULATE (
+			        PERCENTILE.INC ( 'dw FactSensorReading'[temperature], 0.9 ),
+			        REMOVEFILTERS ( 'dw FactSensorReading' ),
+			        REMOVEFILTERS ( 'dw DimMachine' ),
+			        REMOVEFILTERS ( 'dw DimDate' ),
+			        REMOVEFILTERS ( 'Status Map' )
+			    )
+			VAR p75 = CALCULATE (
+			        PERCENTILE.INC ( 'dw FactSensorReading'[temperature], 0.75 ),
+			        REMOVEFILTERS ( 'dw FactSensorReading' ),
+			        REMOVEFILTERS ( 'dw DimMachine' ),
+			        REMOVEFILTERS ( 'dw DimDate' ),
+			        REMOVEFILTERS ( 'Status Map' )
+			    )
+			RETURN
+			    IF ( ISBLANK ( v ), BLANK (), IF ( v >= p90, "#B91C1C", IF ( v >= p75, "#B45309", "#15803D" ) ) )
+		displayFolder: Colors
+		lineageTag: 12ff14b5-2418-4073-bb01-3194659e5b6d
+
+	measure 'Vibration Color' =
+			VAR v = [Latest Vibration]
+			VAR p90 = CALCULATE (
+			        PERCENTILE.INC ( 'dw FactSensorReading'[vibration], 0.9 ),
+			        REMOVEFILTERS ( 'dw FactSensorReading' ),
+			        REMOVEFILTERS ( 'dw DimMachine' ),
+			        REMOVEFILTERS ( 'dw DimDate' ),
+			        REMOVEFILTERS ( 'Status Map' )
+			    )
+			VAR p75 = CALCULATE (
+			        PERCENTILE.INC ( 'dw FactSensorReading'[vibration], 0.75 ),
+			        REMOVEFILTERS ( 'dw FactSensorReading' ),
+			        REMOVEFILTERS ( 'dw DimMachine' ),
+			        REMOVEFILTERS ( 'dw DimDate' ),
+			        REMOVEFILTERS ( 'Status Map' )
+			    )
+			RETURN
+			    IF ( ISBLANK ( v ), BLANK (), IF ( v >= p90, "#B91C1C", IF ( v >= p75, "#B45309", "#15803D" ) ) )
+		displayFolder: Colors
+		lineageTag: b00bdeb7-ac62-4da8-9f88-00e0bddd74d6
+
+	measure 'Machines Needing Maintenance' = SUMX(VALUES('dw DimMachine'[machine_id]), IF([Latest Maintenance Flag] = 1, 1, 0))
+		formatString: 0
+		displayFolder: Fleet
+		lineageTag: 48b12600-cc0d-4515-b037-5f4f0ee012be
+
+	measure 'Machines In Status' =
+			VAR code = SELECTEDVALUE('Status Map'[Code])
+			RETURN
+			    CALCULATE(
+			        SUMX(VALUES('dw DimMachine'[machine_id]), IF([Latest Status Code] = code, 1, 0)),
+			        REMOVEFILTERS('Status Map'))
+		formatString: 0
+		displayFolder: Fleet
+		lineageTag: f0fa7102-3391-4dde-ae00-146cdd8dae92
+
+	measure 'Avg Downtime Risk Top 10' =
+			VAR r = [Avg Downtime Risk]
+			VAR rnk = RANKX(ALLSELECTED('dw DimMachine'[machine_id]), [Avg Downtime Risk], , DESC, Dense)
+			RETURN
+			    IF(rnk <= 10, r)
+		formatString: 0.00
+		displayFolder: Fleet
+		lineageTag: 2e2b0b35-e231-47dd-90de-fde000e9c689
+
+	measure 'Selected Machine' = IF(HASONEVALUE('dw DimMachine'[machine_id]), SELECTEDVALUE('dw DimMachine'[machine_id]), "Select one machine in the table")
+		displayFolder: Selected machine
+		lineageTag: 48eecd15-9570-41f7-a1f5-bbfedb0f42de
+
+	measure 'Selected Temperature' = IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Temperature])
+		formatString: 0.0
+		displayFolder: Selected machine
+		lineageTag: 12676c52-3e86-4ee4-bd3d-c0cf94def199
+
+	measure 'Selected Vibration' = IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Vibration])
+		formatString: 0.00
+		displayFolder: Selected machine
+		lineageTag: 06d964c7-b07d-470a-8114-740eda1c571e
+
+	measure 'Selected Pressure' = IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Pressure])
+		formatString: 0.0
+		displayFolder: Selected machine
+		lineageTag: af797f8f-00ac-4474-8912-4c72a8bff1a6
+
+	measure 'Selected Humidity' = IF(HASONEVALUE('dw DimMachine'[machine_id]), [Latest Humidity])
+		formatString: 0.0
+		displayFolder: Selected machine
+		lineageTag: d8762d1b-5447-438f-bfd6-dbc6c009c825
+
+	column Dummy
+		dataType: int64
+		isHidden
+		lineageTag: 31174529-1e13-472c-b673-2e8e23f14e3e
+		summarizeBy: none
+		sourceColumn: [Dummy]
+
+	partition 'Key Measures' = calculated
+		mode: import
+		source = DATATABLE("Dummy", INTEGER, {{1}})
+

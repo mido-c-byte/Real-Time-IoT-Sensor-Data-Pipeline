@@ -1,0 +1,162 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "c167a90b035f84d347e5",
+  "position": {
+    "x": 1140,
+    "y": 764,
+    "z": 20000,
+    "height": 292,
+    "width": 756,
+    "tabOrder": 20000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw FactThresholdViolation"
+                    }
+                  },
+                  "Property": "date_key"
+                }
+              },
+              "queryRef": "dw FactThresholdViolation.date_key",
+              "nativeQueryRef": "date_key"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw DimMachine"
+                    }
+                  },
+                  "Property": "machine_id"
+                }
+              },
+              "queryRef": "dw DimMachine.machine_id",
+              "nativeQueryRef": "machine_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw DimRule"
+                    }
+                  },
+                  "Property": "metric_name"
+                }
+              },
+              "queryRef": "dw DimRule.metric_name",
+              "nativeQueryRef": "metric_name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw DimRule"
+                    }
+                  },
+                  "Property": "comparison_operator"
+                }
+              },
+              "queryRef": "dw DimRule.comparison_operator",
+              "nativeQueryRef": "comparison_operator"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw FactThresholdViolation"
+                    }
+                  },
+                  "Property": "observed_value"
+                }
+              },
+              "queryRef": "dw FactThresholdViolation.observed_value",
+              "nativeQueryRef": "observed_value"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw FactThresholdViolation"
+                    }
+                  },
+                  "Property": "limit_value"
+                }
+              },
+              "queryRef": "dw FactThresholdViolation.limit_value",
+              "nativeQueryRef": "limit_value"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dw FactThresholdViolation"
+                    }
+                  },
+                  "Property": "event_id"
+                }
+              },
+              "queryRef": "dw FactThresholdViolation.event_id",
+              "nativeQueryRef": "event_id"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dw FactThresholdViolation"
+                  }
+                },
+                "Property": "date_key"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Recent threshold violations'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

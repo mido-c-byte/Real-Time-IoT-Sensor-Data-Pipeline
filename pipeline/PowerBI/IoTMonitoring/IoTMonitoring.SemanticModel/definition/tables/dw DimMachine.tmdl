@@ -1,0 +1,19 @@
+table 'dw DimMachine'
+	lineageTag: 61add529-1f7f-4439-85f0-00def770a55d
+
+	column machine_id
+		dataType: int64
+		lineageTag: 5265c749-42bf-405f-8f0b-68206e57507f
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	partition 'dw DimMachine' = m
+		mode: directQuery
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName),
+				    Data = Source{[Schema = "star", Item = "DimMachine"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"machine_id"})
+				in
+				    Selected
+

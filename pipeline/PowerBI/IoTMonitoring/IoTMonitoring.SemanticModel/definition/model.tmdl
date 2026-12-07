@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["dw DimMachine","dw DimDate","dw DimRule","dw FactSensorReading","dw FactThresholdViolation","Status Map","ServerName","DatabaseName"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table 'dw DimMachine'
+ref table 'dw DimDate'
+ref table 'dw DimRule'
+ref table 'dw FactSensorReading'
+ref table 'dw FactThresholdViolation'
+ref table 'Status Map'
+ref table 'Key Measures'
+
