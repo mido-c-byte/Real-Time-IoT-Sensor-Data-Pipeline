@@ -30,7 +30,7 @@ Install Docker Desktop with Linux containers, SQL Server Database Engine, SSMS, 
 ### Configure and launch Docker
 
 1. For SQL Server on the same computer as Docker, keep the JDBC host as host.docker.internal:1433. If SQL Server is on another computer, use that computer's network name or IP and allow TCP 1433 through its firewall.
-2. Leave POWERBI_PUSH_ENABLED=false unless deliberately configuring the separate Power BI Service streaming API. Desktop uses SQL DirectQuery.
+2. `POWERBI_PUSH_ENABLED` is currently unused by active Spark `main()`; setting it does not turn on Power BI API push. The supported report path is SQL DirectQuery.
 3. Run Setup-Project.ps1 as a preflight, then double-click Project_Docker_Menu.bat and choose 1.
 
 Never send Docker/.env. It contains machine-specific SQL credentials and may contain a private API URL. The repository includes only Docker/.env.example.

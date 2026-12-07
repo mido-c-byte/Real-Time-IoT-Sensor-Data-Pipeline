@@ -1,11 +1,12 @@
 """
-Kafka -> Spark Structured Streaming -> Parquet (+ Power BI push)
+Kafka -> Spark Structured Streaming -> SQL Server star warehouse + Parquet
 
-Host path : DEPI Project/Docker/spark-apps/stream_clean.py
+Host path : pipeline/Docker/spark-apps/stream_clean.py
 Container : /opt/spark-apps/stream_clean.py
 
 Query 1: cleaned, de-duplicated readings   -> Parquet (events)
-Query 2: per-machine event-time windows    -> Parquet (aggregates) + Power BI push
+Query 2: accepted readings                 -> SQL staging + transactional warehouse load
+Query 3: per-machine event-time windows    -> Parquet (aggregates)
 """
 import json
 import os

@@ -1,12 +1,14 @@
 # Real-Time IoT Sensor Data Pipeline
 
-This repository contains the offline CSV work and a runnable local Kafka–Spark–SQL Server–Power BI pipeline.
+This repository contains an offline CSV cleaning workflow and a runnable local Kafka–Spark–SQL Server–Power BI pipeline. The supported runtime is in `pipeline/`; root `sql/` and root Docker files are earlier experiments.
 
 ## Current end-to-end pipeline
 
 The runnable package is in the [pipeline folder](pipeline/README.md):
 
-CSV producer → Kafka → Spark Structured Streaming cleaning → SQL staging table → transactional SQL Server sink → Power BI DirectQuery.
+CSV producer → Kafka → Spark Structured Streaming → SQL staging → transactional star-warehouse load → Power BI DirectQuery.
+
+See the [workflow diagram and current implementation boundaries](docs/architecture.md).
 
 The accepted-event warehouse is under SQL Server schema star. Spark first appends accepted events to streaming.SensorReadingStage, then calls streaming.ApplySensorReadingBatch to insert dimensions and facts in one transaction. The procedure clears the staged batch after commit.
 
@@ -40,10 +42,12 @@ The pandas cleaner processed 101,000 source rows: 86,362 accepted and 14,638 rej
 python cleaning.py smart_manufacturing_data_dirty.csv --output-dir cleaned
 ~~~
 
+If pandas is not installed, install the offline cleaner dependency with `python -m pip install -r requirements-offline.txt`.
+
 The offline anomaly-detection notebook is a separate reference. The streaming package uses its own Spark cleaner; see pipeline/Docker/spark-apps/stream_clean.py.
 
 ## SQL prototype files
 
-The lowercase sql/ folder contains the earlier RawEvent/dashboard-queue schema and test scripts. It is a separate prototype and is not used by the current Kafka/Spark pipeline. Use the scripts under pipeline/SQL for the runnable star-warehouse pipeline.
+The lowercase `sql/` folder contains the earlier RawEvent/dashboard-queue schema and test scripts. It is separate from the current pipeline. The root `Dockerfile`, `docker-compose.yml`, `compose.spark.yml`, and `requirements.txt` are also legacy experiments. Use `pipeline/Project_Docker_Menu.bat` and `pipeline/SQL` for the runnable star-warehouse pipeline.
 
 For setup, troubleshooting, and handoff details, see [the full handover guide](pipeline/TROUBLESHOOTING_HANDOVER.md) and [the project outline](PROJECT_OUTLINE.md).

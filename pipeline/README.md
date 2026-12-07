@@ -2,11 +2,11 @@
 
 ## Architecture
 
-CSV producer → Kafka topic machine_readings → Spark Structured Streaming → SQL Server star warehouse and Parquet output → Power BI Desktop DirectQuery.
+CSV producer → Kafka topic `machine_readings` → Spark Structured Streaming → SQL Server star warehouse and Parquet output → Power BI Desktop DirectQuery. See the [workflow diagram and current boundaries](../docs/architecture.md).
 
 One accepted event becomes one row in star.FactSensorReading. Spark stages each micro-batch in streaming.SensorReadingStage, then calls streaming.ApplySensorReadingBatch. The stored procedure creates missing machine/date dimension rows and inserts facts in one SQL transaction, deduplicates by event_id, and removes the committed staging batch.
 
-Threshold-rule facts are not currently generated. The SQL sink sets alert_count to zero.
+Threshold-rule facts are not currently generated. The SQL sink sets `alert_count` to zero. A Power BI Service streaming API helper exists in the Spark script, but active Spark `main()` does not start it; setting `POWERBI_PUSH_ENABLED` alone does not enable API push. The supported Power BI connection is SQL DirectQuery.
 
 ## Requirements and first-run setup
 

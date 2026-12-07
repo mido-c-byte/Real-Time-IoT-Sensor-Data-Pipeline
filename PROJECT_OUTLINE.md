@@ -10,6 +10,8 @@
 
 The end-to-end local implementation is in pipeline/:
 
+See the [architecture diagram](docs/architecture.md) for the live flow, offline cleaner, output paths, and current implementation boundaries.
+
 - Python producer sends CSV events to Kafka topic machine_readings.
 - Spark Structured Streaming parses, cleans, and validates each micro-batch.
 - Spark writes accepted rows to streaming.SensorReadingStage over JDBC.
